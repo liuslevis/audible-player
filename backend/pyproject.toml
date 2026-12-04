@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audible-player-backend"
+version = "0.1.0"
+description = "Backend for the audible-player PWA: library/streaming API + Qwen3-ASR subtitle pipeline."
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.116.0",
+  "uvicorn[standard]>=0.35.0",
+  "aiofiles>=24.1.0",
+  "watchdog>=5.0.0",
+  "numpy>=1.26.0",
+  "soundfile>=0.12.1",
+]
+
+[project.optional-dependencies]
+# GPU/ASR deps, mirrors deepfind-cli's "media" extra so the two projects can
+# share the same Hugging Face model cache and the same pinned CUDA wheels.
+media = [
+  "accelerate>=0.20.0",
+  "qwen-asr",
+  "torch==2.11.0+cu130; sys_platform == 'win32' or sys_platform == 'linux'",
+  "torch>=2.0.0; sys_platform == 'darwin'",
+  "torchaudio==2.11.0+cu130; sys_platform == 'win32' or sys_platform == 'linux'",
+  "torchaudio>=2.0.0; sys_platform == 'darwin'",
+  "transformers>=4.37.0",
+]
+dev = [
+  "pytest>=8.0.0",
+  "httpx>=0.28.0",
+]
+
+[[tool.uv.index]]
+url = "https://mirrors.aliyun.com/pypi/simple/"
+default = true
+
+[tool.uv]
+find-links = [
+  "https://mirrors.aliyun.com/pytorch-wheels/cu130/",
+]
+
+[project.scripts]
+audible-player = "app.main:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]

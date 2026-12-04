@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Audible Player</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+
+  <!-- iOS home-screen PWA affordances (iOS mostly ignores manifest.json for these) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Audible" />
+  <meta name="theme-color" content="#14181f" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <script>
+    if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) {
+      document.documentElement.classList.add("is-standalone");
+    }
+  </script>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Tab 1: Player -->
+    <section id="view-player" class="view active">
+      <div class="player-header">
+        <span class="eyebrow" id="scope-label"></span>
+      </div>
+
+      <div class="disc-stage">
+        <div class="disc" id="disc"></div>
+      </div>
+
+      <div class="now-playing">
+        <div class="title" id="now-title">Pick something to play</div>
+        <div class="album" id="now-album">Tap the list icon to browse your library</div>
+      </div>
+
+      <div class="transport-block">
+        <div class="scrubber">
+          <time id="time-current">0:00</time>
+          <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+          <time id="time-total" class="end">0:00</time>
+        </div>
+        <div class="transport-row">
+          <button id="btn-prev" class="side-btn" aria-label="Previous track">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14l-11-7z" /></svg>
+          </button>
+          <button id="btn-play-pause" aria-label="Play">
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z" /></svg>
+            <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+          </button>
+          <button id="btn-next" class="side-btn" aria-label="Next track">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z" /></svg>
+          </button>
+          <button id="btn-open-playlist" class="side-btn playlist-btn" aria-label="Open playlist">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Transcript -->
+    <section id="view-transcript" class="view">
+      <div class="transcript-topbar">
+        <div class="title" id="transcript-title">No track loaded</div>
+        <div class="subline" id="transcript-subline">&nbsp;</div>
+      </div>
+      <div class="transcript-scroll" id="transcript-scroll">
+        <div class="transcript-empty" id="transcript-empty">
+          Pick a track from the playlist to read along.
+        </div>
+        <div id="transcript-body"></div>
+      </div>
+      <div class="mini-strip">
+        <button id="mini-play-pause" aria-label="Play">
+          <svg id="mini-icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z" /></svg>
+          <svg id="mini-icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+        </button>
+        <span class="mini-title" id="mini-title">Nothing playing</span>
+      </div>
+    </section>
+
+    <nav id="tabbar">
+      <button id="tab-btn-player" class="active" data-view="player">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+        </svg>
+        Player
+      </button>
+      <button id="tab-btn-transcript" data-view="transcript">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="14" y2="17" />
+        </svg>
+        Text
+      </button>
+    </nav>
+  </div>
+
+  <!-- Playlist bottom sheet -->
+  <div id="playlist-sheet">
+    <div class="sheet-backdrop" id="sheet-backdrop"></div>
+    <div class="sheet-panel">
+      <div class="sheet-grip"></div>
+      <div class="sheet-header" id="sheet-breadcrumbs"></div>
+      <div class="sheet-list" id="sheet-list"></div>
+    </div>
+  </div>
+
+  <!-- Token gate: only shown if the backend requires a token we don't have yet -->
+  <div id="token-gate" class="hidden">
+    <h1>Access token needed</h1>
+    <p>This player is protected. Paste the token your start script printed, or open the link it gave you.</p>
+    <input id="token-input" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="token" />
+    <button id="token-submit">Continue</button>
+    <div class="error" id="token-error"></div>
+  </div>
+
+  <audio id="audio" preload="metadata"></audio>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,696 @@
+/* Audible Player — design tokens & layout.
+   See DESIGN.md §6 for the token rationale: a warm, analog "listening at
+   night" palette (deep ink background, honey-amber disc/accent) rather than
+   a generic dark-SaaS or cream/terracotta default. */
+
+@font-face {
+  font-family: "Fraunces";
+  src: local("Fraunces");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg-deep: #14181f;
+  --bg-panel: #1b2027;
+  --bg-panel-raised: #222832;
+  --hairline: rgba(242, 239, 233, 0.09);
+
+  --text-primary: #f2efe9;
+  --text-muted: #9099a8;
+  --text-faint: #5d6472;
+
+  --amber: #e8a33d;
+  --amber-dim: #a97a34;
+  --amber-wash: rgba(232, 163, 61, 0.16);
+  --amber-wash-strong: rgba(232, 163, 61, 0.28);
+
+  --groove: #0c0f14;
+  --groove-light: #262c35;
+
+  --danger: #d9684f;
+
+  --font-display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-ui: -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar-shift: min(17px, var(--safe-bottom));
+
+  --tabbar-height: 54px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+html.is-standalone,
+html.is-standalone body {
+  height: 100vh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* iOS standalone (18/26) reports a viewport short by the status-bar height
+   and clips position:fixed boxes to it, leaving a blank band at the bottom.
+   100vh is correct there, so keep the shell and overlays out of fixed
+   positioning and size them against the 100vh body instead. */
+html.is-standalone body {
+  position: relative;
+}
+
+html.is-standalone #app,
+html.is-standalone #playlist-sheet,
+html.is-standalone #token-gate {
+  position: absolute;
+}
+
+.view {
+  flex: 1;
+  min-height: 0;
+  display: none;
+}
+
+.view.active {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Tab 1: Player ---------- */
+
+#view-player {
+  padding-top: calc(var(--safe-top) + 18px);
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.player-header {
+  width: 100%;
+  padding: 0 22px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.player-header .eyebrow {
+  font-size: 13px;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
+.disc-stage {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 18px 0;
+}
+
+.disc {
+  --disc-size: min(62vw, 300px);
+  width: var(--disc-size);
+  height: var(--disc-size);
+  border-radius: 50%;
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 50%, var(--bg-panel-raised) 0 17%, transparent 17.3%),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      var(--groove) 0,
+      var(--groove) 1.1%,
+      var(--groove-light) 1.3%,
+      var(--groove-light) 2.1%
+    );
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(242, 239, 233, 0.04) inset;
+  animation: spin 9s linear infinite;
+  animation-play-state: paused;
+}
+
+.disc.spinning {
+  animation-play-state: running;
+}
+
+.disc::after {
+  /* center label */
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.disc::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 5%;
+  height: 5%;
+  border-radius: 50%;
+  background: var(--bg-deep);
+  z-index: 1;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc {
+    animation: none;
+  }
+}
+
+.now-playing {
+  width: 100%;
+  padding: 0 28px;
+  text-align: center;
+}
+
+.now-playing .title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.002em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.now-playing .album {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.transport-block {
+  width: 100%;
+  padding: 18px 28px calc(16px + var(--tabbar-height) + var(--safe-bottom));
+}
+
+.scrubber {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.scrubber time {
+  font-size: 12px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  width: 38px;
+  flex-shrink: 0;
+}
+
+.scrubber time.end {
+  text-align: right;
+}
+
+.scrubber input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--groove-light);
+  outline: none;
+}
+
+.scrubber input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  margin-top: -5px;
+}
+
+.scrubber input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--amber) 0%, var(--amber) var(--played, 0%), var(--groove-light) var(--played, 0%));
+}
+
+/* Symmetric 1fr side columns keep play centered despite the extra playlist button. */
+.transport-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto 1fr;
+  align-items: center;
+}
+
+#btn-prev { grid-column: 2; }
+#btn-play-pause { grid-column: 3; }
+#btn-next { grid-column: 4; }
+.transport-row .playlist-btn {
+  grid-column: 5;
+  justify-self: start;
+}
+
+.transport-row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  color: var(--text-primary);
+}
+
+.transport-row svg {
+  width: 30px;
+  height: 30px;
+}
+
+#btn-play-pause {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: var(--bg-deep);
+  margin: 0 20px;
+}
+
+#btn-play-pause svg {
+  width: 30px;
+  height: 30px;
+}
+
+.transport-row .side-btn svg {
+  width: 26px;
+  height: 26px;
+}
+
+.playlist-btn {
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid var(--hairline);
+}
+
+.playlist-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- Tab 2: Transcript ---------- */
+
+#view-transcript {
+  padding-top: var(--safe-top);
+}
+
+.transcript-topbar {
+  padding: 14px 22px 10px;
+  flex-shrink: 0;
+}
+
+.transcript-topbar .title {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.transcript-topbar .subline {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.transcript-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 22px calc(18px + var(--tabbar-height) + var(--safe-bottom));
+}
+
+.transcript-empty {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  padding-top: 40px;
+  text-align: center;
+}
+
+.sentence {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.75;
+  color: var(--text-muted);
+  padding: 3px 10px 3px 14px;
+  margin: 0 -10px 2px;
+  border-left: 3px solid transparent;
+  border-radius: 0 10px 10px 0;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.sentence.current {
+  color: var(--text-primary);
+  background: var(--amber-wash);
+  border-left-color: var(--amber);
+}
+
+.sentence.past {
+  color: var(--text-faint);
+}
+
+/* mini playback strip shown above the tab bar on the transcript tab */
+.mini-strip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: calc(var(--tabbar-height) + var(--safe-bottom));
+  padding: 10px 18px;
+  border-top: 1px solid var(--hairline);
+  background: var(--bg-panel);
+}
+
+.mini-strip .mini-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.mini-strip button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+}
+
+.mini-strip svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------- Tab bar ---------- */
+
+#tabbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tabbar-height) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  display: flex;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--hairline);
+}
+
+html.is-standalone .transport-block {
+  padding-bottom: calc(16px + var(--tabbar-height) + var(--safe-bottom) - var(--tabbar-shift));
+}
+
+html.is-standalone .transcript-scroll {
+  padding-bottom: calc(18px + var(--tabbar-height) + var(--safe-bottom) - var(--tabbar-shift));
+}
+
+html.is-standalone .mini-strip {
+  margin-bottom: calc(var(--tabbar-height) + var(--safe-bottom) - var(--tabbar-shift));
+}
+
+html.is-standalone #tabbar {
+  bottom: calc(0px - var(--tabbar-shift));
+}
+
+#tabbar button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-faint);
+  font-size: 10.5px;
+}
+
+#tabbar button svg {
+  width: 23px;
+  height: 23px;
+}
+
+#tabbar button.active {
+  color: var(--amber);
+}
+
+/* ---------- Playlist sheet ---------- */
+
+#playlist-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#playlist-sheet.open {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+#playlist-sheet.open .sheet-backdrop {
+  opacity: 1;
+}
+
+.sheet-panel {
+  position: relative;
+  width: 100%;
+  max-height: 78vh;
+  background: var(--bg-panel);
+  border-radius: 18px 18px 0 0;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  padding-bottom: var(--safe-bottom);
+}
+
+#playlist-sheet.open .sheet-panel {
+  transform: translateY(0);
+}
+
+.sheet-grip {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--groove-light);
+  margin: 10px auto 2px;
+  flex-shrink: 0;
+}
+
+.sheet-header {
+  flex-shrink: 0;
+  padding: 10px 18px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.sheet-header .crumb {
+  color: var(--text-muted);
+}
+
+.sheet-header .crumb:last-child {
+  color: var(--text-primary);
+}
+
+.sheet-header .crumb-sep {
+  color: var(--text-faint);
+}
+
+.sheet-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+}
+
+.sheet-row .index {
+  font-size: 12px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  width: 20px;
+  flex-shrink: 0;
+}
+
+.sheet-row .icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.sheet-row.is-folder .icon {
+  color: var(--amber-dim);
+}
+
+.sheet-row .row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-row.is-playing .row-name {
+  color: var(--amber);
+}
+
+.sheet-row .row-meta {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-cc {
+  font-size: 10px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--amber-wash-strong);
+  color: var(--amber);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--groove-light);
+  border-top-color: var(--amber);
+  animation: spin 0.8s linear infinite;
+}
+
+/* ---------- Token prompt (shown only if the backend requires one and none is saved) ---------- */
+
+#token-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--bg-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 30px;
+  text-align: center;
+}
+
+#token-gate.hidden {
+  display: none;
+}
+
+#token-gate h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 20px;
+  margin: 0;
+}
+
+#token-gate p {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 0;
+  max-width: 280px;
+}
+
+#token-gate input {
+  width: 100%;
+  max-width: 280px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--hairline);
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+#token-gate button {
+  padding: 11px 24px;
+  border-radius: 10px;
+  background: var(--amber);
+  color: var(--bg-deep);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#token-gate .error {
+  color: var(--danger);
+  font-size: 12.5px;
+  min-height: 1em;
+}
